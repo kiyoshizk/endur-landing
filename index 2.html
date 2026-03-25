@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endur.fi — Liquid Staking on Starknet</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;overflow-x:hidden}
+:root{
+  --bg:#f4f3ef;--bg2:#eae8e2;--bg3:#e0ddd5;
+  --card:#fafaf8;--card2:#f4f3ef;
+  --rim:rgba(0,0,0,0.08);--rim2:rgba(0,0,0,0.14);
+  --txt:#0d0e18;--muted:#6b6f80;--dim:#aab;
+  --v:#5b3df5;--vl:#7c5cf8;--vll:#a98bfb;
+  --c:#00bfa8;--cl:#00d9c0;
+  --g:#e8920a;--gl:#f5a623;
+  --ff1:'Syne',sans-serif;--ff2:'DM Sans',sans-serif;--ff3:'Space Mono',monospace;
+}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--txt);font-family:var(--ff2);cursor:none}
+#cur{position:fixed;z-index:9999;pointer-events:none}
+#cd{position:absolute;width:8px;height:8px;background:var(--v);border-radius:50%;transform:translate(-50%,-50%)}
+#cr{position:absolute;width:40px;height:40px;border:1.5px solid rgba(91,61,245,0.35);border-radius:50%;transform:translate(-50%,-50%);transition:width .3s,height .3s,border-color .3s}
+.hov #cr{width:64px;height:64px;border-color:var(--v)}
+#prog{position:fixed;top:0;left:0;height:2px;width:0;z-index:300;background:linear-gradient(90deg,var(--v),var(--c))}
+nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:20px 56px;display:flex;align-items:center;justify-content:space-between;transition:all .4s}
+nav.s{background:rgba(244,243,239,.93);backdrop-filter:blur(20px);padding:14px 56px;border-bottom:1px solid var(--rim)}
+.nl{font-family:var(--ff1);font-size:19px;font-weight:800;text-decoration:none;color:var(--txt);display:flex;align-items:center;gap:9px}
+.nm{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--v),var(--c));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
+nav ul{display:flex;gap:30px;list-style:none}
+nav ul a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;cursor:none;transition:color .2s}
+nav ul a:hover{color:var(--txt)}
+.nb{padding:9px 20px;border-radius:100px;background:var(--v);color:#fff;text-decoration:none;font-size:13px;font-weight:700;cursor:none;transition:all .3s;box-shadow:0 4px 14px rgba(91,61,245,.3)}
+.nb:hover{background:var(--vl);transform:translateY(-2px);box-shadow:0 6px 24px rgba(91,61,245,.4)}
+/* HERO */
+#hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;background:var(--bg)}
+#hcv{position:absolute;inset:0;width:100%;height:100%}
+.hg{position:relative;z-index:2;width:100%;max-width:1240px;margin:0 auto;padding:100px 56px 80px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.htag{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;background:rgba(0,191,168,.08);border:1px solid rgba(0,191,168,.28);border-radius:100px;font-size:10px;font-family:var(--ff3);color:var(--c);letter-spacing:.1em;text-transform:uppercase;margin-bottom:28px;opacity:0;animation:rise .7s .2s forwards}
+.htag .d{width:5px;height:5px;border-radius:50%;background:var(--c);animation:bl 2s infinite}
+@keyframes bl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.5)}}
+h1.title{font-family:var(--ff1);font-size:clamp(54px,7.5vw,108px);font-weight:800;letter-spacing:-.05em;line-height:.88;margin-bottom:24px;color:var(--txt);opacity:0;animation:rise .9s .35s forwards}
+h1.title .gr{display:block;background:linear-gradient(90deg,var(--v),var(--c) 60%,var(--vl));background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gmove 5s ease infinite .35s}
+@keyframes gmove{0%,100%{background-position:0%}50%{background-position:100%}}
+.hsub{font-size:clamp(15px,1.4vw,17px);color:var(--muted);line-height:1.75;max-width:460px;margin-bottom:36px;opacity:0;animation:rise .9s .5s forwards}
+.hctas{display:flex;gap:12px;align-items:center;margin-bottom:44px;opacity:0;animation:rise .9s .65s forwards}
+.btn-g{padding:14px 32px;border-radius:12px;background:var(--v);color:#fff;text-decoration:none;font-size:14px;font-weight:700;cursor:none;box-shadow:0 6px 24px rgba(91,61,245,.3);transition:all .3s}
+.btn-g:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(91,61,245,.45);background:var(--vl)}
+.btn-o{padding:14px 28px;border-radius:12px;border:1.5px solid var(--rim2);color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;cursor:none;transition:all .25s;background:var(--card)}
+.btn-o:hover{color:var(--txt);border-color:var(--v)}
+.hstats{display:flex;background:var(--card);border:1px solid var(--rim);border-radius:14px;overflow:hidden;opacity:0;animation:rise .9s .8s forwards;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.hsi{padding:16px 22px;display:flex;flex-direction:column;gap:4px;position:relative}
+.hsi+.hsi::before{content:'';position:absolute;left:0;top:20%;bottom:20%;width:1px;background:var(--rim)}
+.hsi-v{font-family:var(--ff3);font-size:17px;font-weight:700;letter-spacing:-.02em}
+.hsi:nth-child(1) .hsi-v{color:var(--c)}.hsi:nth-child(2) .hsi-v{color:var(--v)}.hsi:nth-child(3) .hsi-v{color:var(--g)}.hsi:nth-child(4) .hsi-v{color:var(--txt)}
+.hsi-l{font-size:10px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase}
+/* TOKEN */
+.hv{display:flex;align-items:center;justify-content:center;position:relative;height:480px}
+.torb{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid;transform:translate(-50%,-50%)}
+.to1{width:360px;height:360px;border-color:rgba(91,61,245,.12);animation:os 22s linear infinite}
+.to2{width:440px;height:440px;border-color:rgba(0,191,168,.1);animation:os 35s linear infinite reverse}
+.to3{width:510px;height:510px;border-color:rgba(232,146,10,.07);animation:os 50s linear infinite}
+@keyframes os{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.odot{position:absolute;border-radius:50%;top:50%;left:50%}
+.od1{width:10px;height:10px;background:var(--c);box-shadow:0 0 14px var(--c);animation:od 7s linear infinite;margin:-5px}
+.od2{width:8px;height:8px;background:var(--v);box-shadow:0 0 10px var(--v);animation:od 12s linear infinite reverse;margin:-4px}
+.od3{width:6px;height:6px;background:var(--gl);box-shadow:0 0 8px var(--gl);animation:od 18s linear infinite .5s;margin:-3px}
+@keyframes od{0%{transform:rotate(0deg) translateX(180px) rotate(0deg)}100%{transform:rotate(360deg) translateX(180px) rotate(-360deg)}}
+.tok{width:260px;height:260px;border-radius:50%;position:relative;perspective:800px;cursor:none}
+.tok-inner{width:100%;height:100%;transform-style:preserve-3d;animation:tspin 10s linear infinite}
+.tf,.tb{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+.tf{background:conic-gradient(from 0deg,#5b3df5,#00bfa8,#7c5cf8,#5b3df5);box-shadow:0 0 60px rgba(91,61,245,.3),inset 0 0 20px rgba(0,0,0,.1)}
+.tf::before{content:'';position:absolute;inset:8px;border-radius:50%;background:linear-gradient(135deg,#eceaff,#ddd8ff)}
+.ts{position:relative;z-index:2;font-family:var(--ff1);font-size:72px;font-weight:800;background:linear-gradient(135deg,var(--v),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.tb{background:conic-gradient(from 180deg,#e8920a,#f97316,#e8920a);transform:rotateY(180deg);box-shadow:0 0 60px rgba(232,146,10,.35)}
+.tb::before{content:'';position:absolute;inset:8px;border-radius:50%;background:linear-gradient(135deg,#fff8ec,#ffeecc)}
+.tbs{position:relative;z-index:2;font-family:var(--ff1);font-size:72px;font-weight:800;background:linear-gradient(135deg,var(--g),#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+@keyframes tspin{0%{transform:rotateY(0deg) rotateX(8deg)}100%{transform:rotateY(360deg) rotateX(8deg)}}
+.ftag{position:absolute;background:var(--card);border:1px solid var(--rim2);border-radius:10px;padding:9px 14px;font-size:11px;font-family:var(--ff3);white-space:nowrap;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.08);animation:fy 4s ease-in-out infinite}
+.ft1{top:60px;left:30px;color:var(--v);animation-delay:0s}
+.ft2{bottom:80px;right:20px;color:var(--c);animation-delay:.8s}
+.ft3{top:195px;right:5px;color:var(--g);animation-delay:1.6s}
+@keyframes fy{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+/* MARQUEE */
+.mq{border-top:1px solid var(--rim);border-bottom:1px solid var(--rim);padding:16px 0;background:var(--card);overflow:hidden}
+.mq-t{display:flex;animation:mqa 28s linear infinite;width:max-content}
+.mq-t:hover{animation-play-state:paused}
+.mq-h{display:flex}
+.mq-i{padding:6px 30px;font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.07em;text-transform:uppercase;border-right:1px solid var(--rim);cursor:none;transition:color .3s;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.mq-i:hover{color:var(--muted)}
+.mq-i::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5}
+@keyframes mqa{to{transform:translateX(-50%)}}
+/* STORY */
+.story{position:relative;min-height:400vh;background:var(--bg)}
+.story-stick{position:sticky;top:0;height:100vh;display:flex;overflow:hidden;background:var(--bg)}
+.story-l{flex:0 0 50%;position:relative;background:var(--bg3)}
+#scv{width:100%;height:100%;display:block}
+.story-r{flex:1;display:flex;align-items:center;padding:60px 72px 60px 56px;position:relative;background:var(--bg)}
+.story-pips{position:absolute;left:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+.pip{width:3px;height:4px;border-radius:2px;background:var(--dim);transition:all .4s}
+.pip.on{height:22px;background:var(--v)}
+.sps{position:relative;width:100%;min-height:300px}
+.sp{position:absolute;top:0;left:0;right:0;opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease;pointer-events:none;visibility:hidden}
+.sp.act{opacity:1;transform:none;pointer-events:all;visibility:visible;position:relative}
+.sp-n{font-family:var(--ff3);font-size:10px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px;color:var(--muted)}
+.sp-n::after{content:'';flex:1;height:1px;background:var(--rim2);max-width:50px}
+.sp-t{font-family:var(--ff1);font-size:clamp(32px,3.5vw,52px);font-weight:800;letter-spacing:-.04em;line-height:.92;margin-bottom:18px;color:var(--txt)}
+.sp-b{font-size:15px;color:var(--muted);line-height:1.8;max-width:400px}
+.sp-acc{display:inline-flex;align-items:center;gap:6px;margin-top:18px;padding:7px 14px;border-radius:8px;font-family:var(--ff3);font-size:11px}
+.s1 .sp-n{color:var(--v)}.s2 .sp-n{color:var(--c)}.s3 .sp-n{color:var(--g)}
+.s1 .sp-t .hl{color:var(--v)}.s2 .sp-t .hl{color:var(--c)}.s3 .sp-t .hl{color:var(--g)}
+.s1 .sp-acc{background:rgba(91,61,245,.07);border:1px solid rgba(91,61,245,.2);color:var(--v)}
+.s2 .sp-acc{background:rgba(0,191,168,.07);border:1px solid rgba(0,191,168,.2);color:var(--c)}
+.s3 .sp-acc{background:rgba(232,146,10,.07);border:1px solid rgba(232,146,10,.2);color:var(--g)}
+/* METRICS */
+.metrics{padding:100px 0;background:var(--bg);position:relative;z-index:1}
+.metrics-inner{max-width:1240px;margin:0 auto;padding:0 56px}
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rim);border:1px solid var(--rim);border-radius:18px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.05)}
+.mc{background:var(--card);padding:40px 32px;position:relative;overflow:hidden;cursor:none;transition:background .3s}
+.mc:hover{background:var(--card2)}
+.mc canvas{position:absolute;bottom:0;left:0;right:0;opacity:.35;pointer-events:none}
+.mc-n{font-family:var(--ff1);font-size:48px;font-weight:800;letter-spacing:-.05em;line-height:1;margin-bottom:8px;display:block;position:relative;z-index:1}
+.mc:nth-child(1) .mc-n{color:var(--c)}.mc:nth-child(2) .mc-n{color:var(--v)}.mc:nth-child(3) .mc-n{color:var(--txt)}.mc:nth-child(4) .mc-n{color:var(--g)}
+.mc-l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
+.mc-badge{position:absolute;top:16px;right:16px;font-family:var(--ff3);font-size:10px;color:var(--c);background:rgba(0,191,168,.08);padding:2px 8px;border-radius:4px;border:1px solid rgba(0,191,168,.18)}
+/* SIM */
+.sim{padding:100px 0;background:var(--bg2);border-top:1px solid var(--rim);position:relative;z-index:1}
+.sim-inner{max-width:1240px;margin:0 auto;padding:0 56px;display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.tag-sm{font-family:var(--ff3);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin-bottom:16px}
+.tag-sm::before{content:'// ';opacity:.5}
+.sim-l h2{font-family:var(--ff1);font-size:clamp(36px,4vw,56px);font-weight:800;letter-spacing:-.04em;line-height:.9;margin-bottom:16px;color:var(--txt)}
+.sim-l p{color:var(--muted);font-size:15px;line-height:1.75}
+.rates-box{margin-top:28px;padding:20px 22px;background:var(--card);border:1px solid var(--rim);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.rates-box .rl{font-family:var(--ff3);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.rates-vals{display:flex;gap:28px;align-items:center}
+.rv2 .n{font-family:var(--ff1);font-size:28px;font-weight:800}.rv2 .l{font-size:10px;color:var(--muted);margin-top:2px}
+.rv2:nth-child(1) .n{color:var(--v)}.rv2:nth-child(3) .n{color:var(--g)}
+.rates-sep{width:1px;height:40px;background:var(--rim)}
+.sim-card{background:var(--card);border:1px solid var(--rim);border-radius:20px;padding:32px;box-shadow:0 6px 32px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.sim-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--v),var(--c))}
+.stabs{display:flex;gap:4px;background:var(--bg2);border-radius:10px;padding:4px;margin-bottom:26px}
+.stab{flex:1;padding:9px;border-radius:7px;border:none;background:transparent;cursor:none;font-family:var(--ff2);font-size:12px;font-weight:600;color:var(--muted);transition:all .25s}
+.stab.on{color:#fff;background:var(--v);box-shadow:0 2px 12px rgba(91,61,245,.28)}
+.stab.on.btc{background:var(--g);box-shadow:0 2px 12px rgba(232,146,10,.28)}
+.slbl{font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:500}
+.sbig{font-family:var(--ff1);font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:4px}
+.stok{font-size:12px;color:var(--muted);margin-bottom:22px;font-family:var(--ff3)}
+input.sr{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;outline:none;cursor:none;background:var(--bg3);margin-bottom:6px}
+input.sr::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;cursor:none;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.2);transition:transform .2s}
+input.sr::-webkit-slider-thumb:hover{transform:scale(1.3)}
+.srlbs{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:24px;font-family:var(--ff3)}
+.sres{background:var(--bg2);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--rim)}
+.srow{display:flex;justify-content:space-between;align-items:center}
+.srl{font-size:12px;color:var(--muted)}
+.srv{font-family:var(--ff3);font-size:13px;font-weight:700;transition:all .35s;color:var(--txt)}
+.srv.hl{font-size:16px}
+.sdiv{height:1px;background:var(--rim)}
+.sbtn{width:100%;margin-top:18px;padding:13px;border-radius:10px;border:none;color:#fff;font-family:var(--ff2);font-size:14px;font-weight:700;cursor:none;transition:all .25s}
+.sbtn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+/* PRODUCTS */
+.prods{padding:100px 0;background:var(--bg);position:relative;z-index:1}
+.prods-inner{max-width:1240px;margin:0 auto;padding:0 56px}
+.sh{font-family:var(--ff3);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px;color:var(--muted)}
+.sh2{font-family:var(--ff1);font-size:clamp(40px,5vw,66px);font-weight:800;letter-spacing:-.04em;line-height:.9;margin-bottom:52px;color:var(--txt)}
+.pduo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pc{border-radius:24px;min-height:540px;position:relative;overflow:hidden;cursor:none;border:1px solid var(--rim);transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .4s}
+.pc:hover{transform:translateY(-8px);box-shadow:0 24px 60px rgba(0,0,0,.1)}
+.pc.sv{background:linear-gradient(145deg,#f0eeff,#e6e0ff)}
+.pc.bv{background:linear-gradient(145deg,#fff7e6,#ffedd0)}
+.pc-cv{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;pointer-events:none}
+.pc-body{position:absolute;inset:0;padding:40px;display:flex;flex-direction:column;justify-content:space-between;z-index:2}
+.pc-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;font-family:var(--ff3);font-size:11px;letter-spacing:.05em;margin-bottom:22px}
+.sv .pc-badge{background:rgba(91,61,245,.1);border:1px solid rgba(91,61,245,.22);color:var(--v)}
+.bv .pc-badge{background:rgba(232,146,10,.1);border:1px solid rgba(232,146,10,.22);color:var(--g)}
+.pc-dot{width:5px;height:5px;border-radius:50%;animation:bl 2s infinite}
+.sv .pc-dot{background:var(--v)}.bv .pc-dot{background:var(--g)}
+.pc-t{font-family:var(--ff1);font-size:clamp(26px,2.8vw,40px);font-weight:800;letter-spacing:-.04em;line-height:.95;margin-bottom:14px;color:var(--txt)}
+.pc-p{font-size:14px;color:var(--muted);line-height:1.7;max-width:320px}
+.pc-apy{display:flex;align-items:baseline;gap:8px;margin-bottom:22px;margin-top:24px}
+.pc-apyv{font-family:var(--ff1);font-size:58px;font-weight:800;letter-spacing:-.05em;line-height:1}
+.sv .pc-apyv{background:linear-gradient(135deg,var(--v),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.bv .pc-apyv{background:linear-gradient(135deg,var(--g),#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.pc-apyl{font-size:13px;color:var(--muted);padding-bottom:6px}
+.pc-cta{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;cursor:none;transition:all .3s;border:none;color:#fff}
+.sv .pc-cta{background:var(--v);box-shadow:0 4px 16px rgba(91,61,245,.32)}
+.sv .pc-cta:hover{background:var(--vl);gap:13px;transform:translateX(3px)}
+.bv .pc-cta{background:var(--g);box-shadow:0 4px 16px rgba(232,146,10,.32)}
+.bv .pc-cta:hover{background:var(--gl);gap:13px;transform:translateX(3px)}
+.pc-ghost{position:absolute;bottom:-20px;right:-10px;font-family:var(--ff1);font-size:120px;font-weight:800;opacity:.06;pointer-events:none;z-index:1;color:var(--txt)}
+/* HOW */
+.how{padding:100px 0;background:var(--bg2);border-top:1px solid var(--rim)}
+.how-inner{max-width:1240px;margin:0 auto;padding:0 56px}
+.how-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:52px}
+.htabs{display:flex;gap:5px;background:var(--bg3);border-radius:100px;padding:4px;border:1px solid var(--rim)}
+.htab{padding:8px 20px;border-radius:100px;border:none;background:transparent;cursor:none;font-family:var(--ff2);font-size:13px;font-weight:600;color:var(--muted);transition:all .3s}
+.htab.on{color:#fff;background:var(--v);box-shadow:0 2px 10px rgba(91,61,245,.3)}
+.htab.on.bt{background:var(--g);color:#fff;box-shadow:0 2px 10px rgba(232,146,10,.3)}
+.tl{position:relative;display:flex;gap:0}
+.tl-base{position:absolute;top:27px;left:26px;right:26px;height:1px;background:var(--rim2)}
+.tl-fill{position:absolute;top:27px;left:26px;height:1px;background:linear-gradient(90deg,var(--v),var(--c));width:0%;transition:width .7s cubic-bezier(.16,1,.3,1)}
+.tls{flex:1;display:flex;flex-direction:column;align-items:center;cursor:none;position:relative}
+.tln{width:54px;height:54px;border-radius:50%;border:2px solid var(--rim2);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--ff1);font-size:17px;font-weight:800;margin-bottom:22px;transition:all .4s;position:relative;z-index:1;color:var(--muted)}
+.tls.done .tln{border-color:var(--v);background:var(--v);color:#fff;box-shadow:0 4px 16px rgba(91,61,245,.3)}
+.tls.done.btcs .tln{border-color:var(--g);background:var(--g);box-shadow:0 4px 16px rgba(232,146,10,.3)}
+.tls-b{text-align:center;padding:0 12px}
+.tls h4{font-family:var(--ff1);font-size:17px;font-weight:700;margin-bottom:8px;color:var(--txt)}
+.tls p{font-size:12px;color:var(--muted);line-height:1.6}
+.how-note{text-align:center;margin-top:32px;font-family:var(--ff3);font-size:10px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+/* BENTO */
+.bento{padding:100px 0;background:var(--bg)}
+.bento-inner{max-width:1240px;margin:0 auto;padding:0 56px}
+.bgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;margin-top:52px}
+.bc{background:var(--card);border:1px solid var(--rim);border-radius:18px;padding:28px;position:relative;overflow:hidden;cursor:none;transition:border-color .3s,transform .4s,box-shadow .3s}
+.bc:hover{border-color:rgba(91,61,245,.2);transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,0,0,.07)}
+.bc::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(91,61,245,.04) 0%,transparent 55%);opacity:0;transition:opacity .3s;pointer-events:none}
+.bc:hover::after{opacity:1}
+.b1{grid-column:1/6}.b2{grid-column:6/13}.b3{grid-column:1/5}.b4{grid-column:5/9}.b5{grid-column:9/13}.b6{grid-column:1/7}.b7{grid-column:7/13}
+.bc-ico{font-size:26px;margin-bottom:16px;display:block}
+.bc h4{font-family:var(--ff1);font-size:19px;font-weight:700;letter-spacing:-.03em;margin-bottom:10px;color:var(--txt)}
+.bc p{font-size:13px;color:var(--muted);line-height:1.65}
+.bc-pill{display:inline-block;margin-top:12px;padding:3px 10px;border-radius:5px;font-family:var(--ff3);font-size:10px}
+.b1 .bc-pill{background:rgba(0,191,168,.08);border:1px solid rgba(0,191,168,.2);color:var(--c)}
+.b6 .bc-pill{background:rgba(91,61,245,.07);border:1px solid rgba(91,61,245,.18);color:var(--v)}
+.b2{background:linear-gradient(135deg,#fffbf2,#fff6e0);border-color:rgba(232,146,10,.14)}
+.twr{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,255,255,.8);border:1px solid var(--rim);border-radius:8px;font-size:11px;color:var(--muted);margin-top:8px}
+.twr .tv{color:var(--txt);font-weight:700;margin-left:auto;font-family:var(--ff3)}
+.b7{background:linear-gradient(135deg,rgba(91,61,245,.06),rgba(0,191,168,.04));display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;min-height:120px;border:1px solid rgba(91,61,245,.1)}
+.b7-n{font-family:var(--ff1);font-size:38px;font-weight:800;letter-spacing:-.05em;background:linear-gradient(90deg,var(--v),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.b7-l{font-size:13px;color:var(--muted);margin-top:5px}
+/* ECO */
+.eco{padding:100px 0;background:var(--bg2);border-top:1px solid var(--rim)}
+.eco-inner{max-width:1240px;margin:0 auto;padding:0 56px}
+#ecv{display:block;margin:0 auto;border-radius:18px;border:1px solid var(--rim);box-shadow:0 4px 20px rgba(0,0,0,.05)}
+/* INST */
+.inst{padding:100px 0;background:var(--bg)}
+.inst-inner{max-width:1240px;margin:0 auto;padding:0 56px;display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.inst-t{font-family:var(--ff1);font-size:clamp(34px,3.8vw,52px);font-weight:800;letter-spacing:-.04em;line-height:.92;margin-bottom:18px;margin-top:12px;color:var(--txt)}
+.inst-p{color:var(--muted);font-size:15px;line-height:1.75;margin-bottom:28px}
+.inst-props{display:flex;flex-direction:column;gap:12px}
+.ip{padding:18px 20px;background:var(--card);border:1px solid var(--rim);border-radius:12px;display:flex;gap:14px;align-items:flex-start;transition:all .3s;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+.ip:hover{border-color:rgba(232,146,10,.25);transform:translateX(4px)}
+.ip-ico{width:36px;height:36px;border-radius:9px;background:rgba(232,146,10,.08);border:1px solid rgba(232,146,10,.18);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.ip h4{font-family:var(--ff1);font-size:15px;font-weight:700;margin-bottom:3px;color:var(--txt)}
+.ip p{font-size:12px;color:var(--muted);line-height:1.55}
+.inst-cta{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:12px 24px;border:1.5px solid var(--g);border-radius:9px;color:var(--g);text-decoration:none;font-size:13px;font-weight:700;cursor:none;transition:all .25s}
+.inst-cta:hover{background:var(--g);color:#fff;gap:14px}
+.twc{background:var(--card);border:1px solid var(--rim);border-radius:20px;padding:40px;box-shadow:0 6px 28px rgba(0,0,0,.06)}
+.tw-logo{font-family:var(--ff1);font-size:24px;font-weight:800;color:var(--g);margin-bottom:6px}
+.tw-sub{font-size:12px;color:var(--muted);margin-bottom:28px}
+.tw-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}
+.tw-n{font-family:var(--ff1);font-size:32px;font-weight:800;letter-spacing:-.04em;color:var(--txt)}
+.tw-l{font-size:11px;color:var(--muted)}
+.tw-b{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:7px;font-size:12px;font-weight:500;color:var(--c);background:rgba(0,191,168,.06);border:1px solid rgba(0,191,168,.16);margin-bottom:7px}
+.tw-b::before{content:'✓';font-weight:800}
+/* SEC */
+.sec{padding:100px 0;background:var(--bg2);border-top:1px solid var(--rim)}
+.sec-inner{max-width:1240px;margin:0 auto;padding:0 56px}
+.sec-g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:52px}
+.scard{background:var(--card);border:1px solid var(--rim);border-radius:18px;padding:32px;cursor:none;transition:all .4s;box-shadow:0 2px 10px rgba(0,0,0,.04);position:relative;overflow:hidden}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--v),var(--c));opacity:0;transition:opacity .4s}
+.scard:hover{border-color:rgba(0,191,168,.18);transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.08)}
+.scard:hover::before{opacity:1}
+.sico{font-size:28px;margin-bottom:18px;display:block}
+.scard h4{font-family:var(--ff1);font-size:20px;font-weight:700;letter-spacing:-.03em;margin-bottom:10px;color:var(--txt)}
+.scard p{font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:16px}
+.slnk{font-family:var(--ff3);font-size:11px;color:var(--v);text-decoration:none;cursor:none;display:inline-flex;align-items:center;gap:6px;transition:gap .2s}
+.slnk:hover{gap:11px}
+/* FAQ */
+.faq{padding:100px 0;background:var(--bg)}
+.faq-inner{max-width:740px;margin:0 auto;padding:0 56px}
+.faq-h{font-family:var(--ff1);font-size:clamp(40px,5vw,60px);font-weight:800;letter-spacing:-.04em;margin-bottom:48px;color:var(--txt)}
+.fi{border-bottom:1px solid var(--rim)}
+.fi:first-of-type{border-top:1px solid var(--rim)}
+.fiq{width:100%;padding:20px 0;background:none;border:none;display:flex;justify-content:space-between;align-items:center;gap:18px;color:var(--txt);font-family:var(--ff2);font-size:15px;font-weight:500;text-align:left;cursor:none;transition:color .2s}
+.fiq:hover{color:var(--v)}
+.fiico{width:26px;height:26px;border-radius:50%;background:var(--bg2);border:1px solid var(--rim2);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);flex-shrink:0;transition:all .3s}
+.fi.open .fiico{transform:rotate(45deg);background:rgba(91,61,245,.08);border-color:rgba(91,61,245,.25);color:var(--v)}
+.fia{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.16,1,.3,1)}
+.fi.open .fia{max-height:180px}
+.fia p{padding:0 0 20px;color:var(--muted);font-size:14px;line-height:1.8}
+/* CTA */
+.cta-s{padding:100px 0;text-align:center;background:var(--bg2);border-top:1px solid var(--rim)}
+.cta-box{max-width:800px;margin:0 auto;padding:80px 60px;background:var(--card);border:1px solid var(--rim);border-radius:28px;box-shadow:0 12px 56px rgba(0,0,0,.07);position:relative;overflow:hidden}
+.cta-box::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 55% 55% at 50% 50%,rgba(91,61,245,.05) 0%,transparent 70%);pointer-events:none}
+.cta-gfx{width:140px;height:140px;margin:0 auto 8px;position:relative;z-index:1}
+#ctacv{display:block}
+.cta-h{font-family:var(--ff1);font-size:clamp(42px,5.5vw,78px);font-weight:800;letter-spacing:-.05em;line-height:.9;margin-bottom:18px;color:var(--txt);position:relative;z-index:1}
+.cta-h .wg{background:linear-gradient(135deg,var(--v),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.cta-p{color:var(--muted);font-size:16px;margin-bottom:36px;line-height:1.7;position:relative;z-index:1}
+.cta-btns{display:flex;gap:12px;justify-content:center;position:relative;z-index:1}
+.cta-main{padding:16px 40px;border-radius:12px;background:var(--v);color:#fff;text-decoration:none;font-size:14px;font-weight:700;cursor:none;transition:all .3s;box-shadow:0 6px 24px rgba(91,61,245,.3)}
+.cta-main:hover{transform:translateY(-4px);box-shadow:0 14px 40px rgba(91,61,245,.45);background:var(--vl)}
+.cta-sec{padding:16px 34px;border-radius:12px;border:1.5px solid var(--rim2);color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;cursor:none;transition:all .25s}
+.cta-sec:hover{color:var(--txt);border-color:var(--v)}
+/* FOOTER */
+footer{border-top:1px solid var(--rim);padding:60px 0 36px;background:var(--card)}
+.fi2{max-width:1240px;margin:0 auto;padding:0 56px}
+.ft{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:56px;margin-bottom:44px}
+.fl{font-family:var(--ff1);font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--txt)}
+.flm{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--v),var(--c));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+.fb p{color:var(--muted);font-size:13px;line-height:1.6;max-width:190px}
+.fa{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:rgba(0,191,168,.06);border:1px solid rgba(0,191,168,.18);border-radius:100px;font-size:10px;color:var(--c);letter-spacing:.06em;margin-top:16px}
+.fc h5{font-family:var(--ff3);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.fc ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.fc a{color:var(--dim);font-size:13px;text-decoration:none;transition:color .2s;cursor:none}
+.fc a:hover{color:var(--v)}
+.fb2{display:flex;justify-content:space-between;align-items:center;padding-top:24px;border-top:1px solid var(--rim);color:var(--dim);font-size:11px;font-family:var(--ff3)}
+.rv{opacity:0;transform:translateY(36px);transition:opacity .75s cubic-bezier(.16,1,.3,1),transform .75s cubic-bezier(.16,1,.3,1);background:transparent}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}
+</style>
+</head>
+<body>
+<div id="cur"><div id="cd"></div><div id="cr"></div></div>
+<div id="prog"></div>
+<nav id="nav">
+  <a href="#" class="nl"><div class="nm">E</div>endur</a>
+  <ul><li><a href="#">Stake STRK</a></li><li><a href="#">Bitcoin</a></li><li><a href="#">Institutional</a></li><li><a href="#">Docs</a></li><li><a href="#">Blog</a></li></ul>
+  <a href="https://app.endur.fi" class="nb">Launch App ↗</a>
+</nav>
+<section id="hero">
+  <canvas id="hcv"></canvas>
+  <div class="hg">
+    <div class="ht">
+      <div class="htag"><span class="d"></span>Live on Starknet Mainnet</div>
+      <h1 class="title">Stake<br><span class="gr">Once. Earn<br>Always.</span></h1>
+      <p class="hsub">Endur is Starknet's leading liquid staking protocol. Deposit STRK or Bitcoin — receive xSTRK or xyBTC. Earn full staking rewards while your capital stays liquid across DeFi.</p>
+      <div class="hctas"><a href="https://app.endur.fi" class="btn-g">Start Staking →</a><a href="#" class="btn-o">Explore Docs</a></div>
+      <div class="hstats">
+        <div class="hsi"><div class="hsi-v" id="tvlV">$42.8M</div><div class="hsi-l">Total TVL</div></div>
+        <div class="hsi"><div class="hsi-v">8.4%</div><div class="hsi-l">STRK APY</div></div>
+        <div class="hsi"><div class="hsi-v">4.2%</div><div class="hsi-l">BTC APY</div></div>
+        <div class="hsi"><div class="hsi-v">12.4K+</div><div class="hsi-l">Stakers</div></div>
+      </div>
+    </div>
+    <div class="hv">
+      <div class="torb to1"></div><div class="torb to2"></div><div class="torb to3"></div>
+      <div class="odot od1"></div><div class="odot od2"></div><div class="odot od3"></div>
+      <div class="tok" id="tok"><div class="tok-inner" id="tokin"><div class="tf"><div class="ts">x</div></div><div class="tb"><div class="tbs">&#8383;</div></div></div></div>
+      <div class="ftag ft1">xSTRK/STRK ≈ 1.084</div>
+      <div class="ftag ft2">+8.4% APY →</div>
+      <div class="ftag ft3">xyBTC live ✓</div>
+    </div>
+  </div>
+</section>
+<div class="mq"><div class="mq-t"><div class="mq-h"><span class="mq-i">Starknet Foundation</span><span class="mq-i">RE7 Capital</span><span class="mq-i">Twinstake</span><span class="mq-i">Vesu</span><span class="mq-i">Ekubo</span><span class="mq-i">Nostra</span><span class="mq-i">Lombard</span><span class="mq-i">Braavos</span><span class="mq-i">tBTC</span><span class="mq-i">WBTC</span><span class="mq-i">Solv Protocol</span><span class="mq-i">Troves</span><span class="mq-i">Xverse</span><span class="mq-i">Ready</span></div><div class="mq-h" aria-hidden="true"><span class="mq-i">Starknet Foundation</span><span class="mq-i">RE7 Capital</span><span class="mq-i">Twinstake</span><span class="mq-i">Vesu</span><span class="mq-i">Ekubo</span><span class="mq-i">Nostra</span><span class="mq-i">Lombard</span><span class="mq-i">Braavos</span><span class="mq-i">tBTC</span><span class="mq-i">WBTC</span><span class="mq-i">Solv Protocol</span><span class="mq-i">Troves</span><span class="mq-i">Xverse</span><span class="mq-i">Ready</span></div></div></div>
+<div class="story" id="storyWrap">
+  <div class="story-stick">
+    <div class="story-l"><canvas id="scv"></canvas></div>
+    <div class="story-r">
+      <div class="story-pips" id="spips"><div class="pip on"></div><div class="pip"></div><div class="pip"></div><div class="pip"></div></div>
+      <div class="sps" id="sps">
+        <div class="sp s0 act" id="sp0"><div class="sp-n">01 / 04</div><div class="sp-t">Your stake is locked.<br>Your capital is sleeping.</div><p class="sp-b">Starknet staking locks STRK for 21 days. You earn yield — but every token is frozen. Can't lend it, trade it, or compound it. Dead capital in a living DeFi ecosystem.</p></div>
+        <div class="sp s1" id="sp1"><div class="sp-n">02 / 04</div><div class="sp-t">Endur makes your stake <span class="hl">liquid</span>.</div><p class="sp-b">Deposit STRK → receive xSTRK. An auto-compounding liquid token carrying 100% of your staking yield, usable anywhere in Starknet DeFi. Stake once, earn in two places at once.</p><span class="sp-acc">xSTRK auto-compounds every block</span></div>
+        <div class="sp s2" id="sp2"><div class="sp-n">03 / 04</div><div class="sp-t">Bitcoin. Now <span class="hl">earning</span> on Starknet.</div><p class="sp-b">xyBTC brings institutional-grade Bitcoin staking to Starknet — secured by Twinstake's 15,000+ validator network. Deposit WBTC. Receive yield-bearing xyBTC. Zero custody risk.</p><span class="sp-acc">Twinstake · $1.3B+ AUM · SOC 2 Type II</span></div>
+        <div class="sp s3" id="sp3"><div class="sp-n">04 / 04</div><div class="sp-t">Capital that never stops <span class="hl">compounding</span>.</div><p class="sp-b">Staking yield + DeFi lending yield + liquidity rewards — all simultaneously. Endur is the compounding engine Starknet needed. 12,400+ stakers already inside.</p><span class="sp-acc">$42M+ TVL · Non-custodial · Audited</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<section class="metrics"><div class="metrics-inner"><div class="mg rv"><div class="mc"><canvas id="mc1" height="60"></canvas><span class="mc-n" data-target="42" data-prefix="$" data-suffix="M+">$0M+</span><div class="mc-l">Total Value Locked</div><div class="mc-badge">↑ 12%</div></div><div class="mc"><canvas id="mc2" height="60"></canvas><span class="mc-n" data-target="12400" data-suffix="+">0+</span><div class="mc-l">Active Stakers</div><div class="mc-badge">↑ 8%</div></div><div class="mc"><canvas id="mc3" height="60"></canvas><span class="mc-n" data-target="38" data-suffix="M">0M</span><div class="mc-l">xSTRK Circulating</div><div class="mc-badge">↑ 21%</div></div><div class="mc"><canvas id="mc4" height="60"></canvas><span class="mc-n" data-target="18" data-prefix="$" data-suffix="M">$0M</span><div class="mc-l">Bitcoin Staked</div><div class="mc-badge">↑ 35%</div></div></div></div></section>
+<section class="sim"><div class="sim-inner"><div class="sim-l rv"><div class="tag-sm">Yield Calculator</div><h2>See exactly what your assets earn.</h2><p style="margin-top:12px">Move the slider. Watch your yield update live. No lock-up. Stake and withdraw anytime.</p><div class="rates-box"><div class="rl">Live Rates</div><div class="rates-vals"><div class="rv2"><div class="n">8.4%</div><div class="l">STRK APY</div></div><div class="rates-sep"></div><div class="rv2"><div class="n">4.2%</div><div class="l">BTC APY</div></div></div></div></div>
+<div class="rv d2"><div class="sim-card"><div class="stabs"><button class="stab on" id="stS" onclick="simSwitch('strk')">STRK → xSTRK</button><button class="stab" id="stB" onclick="simSwitch('btc')">Bitcoin → xyBTC</button></div><div class="slbl">Amount to stake</div><div class="sbig" id="sAmt" style="color:var(--v)">10,000</div><div class="stok" id="sTok">STRK</div><input type="range" class="sr" id="sRange" min="100" max="100000" value="10000" oninput="simUpdate()" style="accent-color:var(--v)"><div class="srlbs"><span>100</span><span id="sMax">100,000 STRK</span></div><div class="sres"><div class="srow"><span class="srl">Current APY</span><span class="srv" id="sApy" style="color:var(--v)">8.4%</span></div><div class="sdiv"></div><div class="srow"><span class="srl">Monthly yield</span><span class="srv" id="sMo">70 STRK</span></div><div class="srow"><span class="srl">Yearly yield</span><span class="srv hl" id="sYr" style="color:var(--v)">840 STRK</span></div><div class="sdiv"></div><div class="srow"><span class="srl">You receive instantly</span><span class="srv" id="sRx" style="color:var(--c)">≈ 10,000 xSTRK</span></div></div><button class="sbtn" id="sBtn" style="background:var(--v);box-shadow:0 4px 16px rgba(91,61,245,.28)">Stake STRK →</button></div></div></div></section>
+<section class="prods"><div class="prods-inner"><div class="rv"><div class="sh">// THE PRODUCTS</div><h2 class="sh2">One Protocol.<br>Two Assets.<br>Infinite Strategies.</h2></div>
+<div class="pduo rv d1">
+<div class="pc sv" id="pcs"><canvas class="pc-cv" id="pccv1"></canvas><div class="pc-body"><div><div class="pc-badge"><span class="pc-dot"></span>xSTRK · Starknet LST</div><h3 class="pc-t">Stake STRK.<br>Stay Liquid.<br>Earn Everywhere.</h3><p class="pc-p">Deposit STRK → receive xSTRK. Auto-compounding every block. Deploy across Vesu, Ekubo, Nostra — stack yields simultaneously.</p></div><div><div class="pc-apy"><span class="pc-apyv">8.4%</span><span class="pc-apyl">APY · auto-compounding</span></div><a href="#" class="pc-cta">Stake STRK →</a></div></div><div class="pc-ghost">xSTRK</div></div>
+<div class="pc bv" id="pcb"><canvas class="pc-cv" id="pccv2"></canvas><div class="pc-body"><div><div class="pc-badge"><span class="pc-dot"></span>xyBTC · Bitcoin LST</div><h3 class="pc-t">Bitcoin Yield<br>on Starknet.<br>Institutional Grade.</h3><p class="pc-p">Deposit WBTC or BTC → receive xyBTC. Yield-bearing Bitcoin secured by Twinstake's 15,000+ validator enterprise network.</p></div><div><div class="pc-apy"><span class="pc-apyv">4.2%</span><span class="pc-apyl">APY · BTC-denominated</span></div><a href="#" class="pc-cta">Stake Bitcoin →</a></div></div><div class="pc-ghost">xyBTC</div></div>
+</div></div></section>
+<section class="how"><div class="how-inner"><div class="how-top rv"><div><div class="sh">// HOW IT WORKS</div><h2 class="sh2" style="margin-bottom:0">Staked in 3 steps.</h2></div><div class="htabs"><button class="htab on" id="htS" onclick="howSwitch('strk')">Stake STRK</button><button class="htab" id="htB" onclick="howSwitch('btc')">Stake Bitcoin</button></div></div>
+<div class="rv d1" style="position:relative"><div class="tl" id="tl"><div class="tl-base"></div><div class="tl-fill" id="tlf"></div><div class="tls done" id="ts0"><div class="tln">1</div><div class="tls-b"><h4>Connect Wallet</h4><p>Argent X or Braavos. One click. Non-custodial always.</p></div></div><div class="tls done" id="ts1"><div class="tln">2</div><div class="tls-b"><h4>Deposit STRK</h4><p>Enter amount, review live APY, confirm transaction.</p></div></div><div class="tls done" id="ts2"><div class="tln">3</div><div class="tls-b"><h4>Receive xSTRK</h4><p>Instantly minted. Auto-compounds. Use in DeFi now.</p></div></div></div><div class="how-note">Non-custodial · Withdraw anytime · No minimum</div></div>
+</div></section>
+<section class="bento"><div class="bento-inner rv"><div class="sh">// WHY ENDUR</div><h2 class="sh2">Built Different.<br>Built for Starknet.</h2>
+<div class="bgrid">
+<div class="bc b1"><span class="bc-ico">🔐</span><h4>Non-Custodial Architecture</h4><p>Your assets never leave the chain. Open-source Cairo contracts. No admin keys. No backdoors. Verifiable by anyone.</p><span class="bc-pill">// immutable · open-source</span></div>
+<div class="bc b2"><span class="bc-ico">🏛️</span><h4 style="color:var(--g)">Twinstake Infrastructure</h4><p>The institutional validator standard trusted by global funds — securing every xyBTC position on Starknet.</p><div class="twr">🔷 Validators<span class="tv">15,000+</span></div><div class="twr">💰 AUM<span class="tv">$1.3B+</span></div><div class="twr">✅ SOC 2<span class="tv">Type II</span></div></div>
+<div class="bc b3"><span class="bc-ico">♻️</span><h4>Auto-Compounding</h4><p>xSTRK compounds every block. No manual claiming. No restaking. Your position grows automatically.</p></div>
+<div class="bc b4"><span class="bc-ico">⚡</span><h4>DeFi Composable</h4><p>xSTRK works across Vesu, Ekubo, Nostra, Troves — one token, infinite yield strategies.</p></div>
+<div class="bc b5"><span class="bc-ico">✅</span><h4>Fully Audited</h4><p>Every Cairo contract independently audited. Reports public and permanently on-chain.</p></div>
+<div class="bc b6"><span class="bc-ico">💎</span><h4>ZK-Native Security</h4><p>Every transaction proven via STARK proofs. Ethereum-grade finality. Sub-cent fees. The most secure environment for liquid staking available today.</p><span class="bc-pill">// STARK proof-verified</span></div>
+<div class="bc b7"><div class="b7-n">15% fee → back to you</div><div class="b7-l">Protocol fees redistributed to the community during early growth phase</div></div>
+</div></div></section>
+<section class="eco"><div class="eco-inner"><div class="rv" style="margin-bottom:52px"><div class="sh">// ECOSYSTEM</div><h2 class="sh2" style="margin-bottom:0">Stake Once.<br>Earn Everywhere.</h2></div><canvas id="ecv" width="1128" height="400" class="rv d2"></canvas></div></section>
+<section class="inst"><div class="inst-inner"><div class="rv"><div class="sh" style="color:var(--g)">// FOR INSTITUTIONS</div><h2 class="inst-t">Enterprise Bitcoin Staking Infrastructure.</h2><p class="inst-p">Endur + Twinstake delivers institutional-grade liquid Bitcoin staking on Starknet — with the compliance, custody, and API access your treasury requires.</p><div class="inst-props"><div class="ip"><div class="ip-ico">🏗️</div><div><h4>Twinstake Validator Network</h4><p>15,000+ validators. $1.3B+ AUM. SOC 2 Type II. The institutional standard.</p></div></div><div class="ip"><div class="ip-ico">⚙️</div><div><h4>API-First Integration</h4><p>REST API for custodians, asset managers, treasury desks. Built for scale.</p></div></div><div class="ip"><div class="ip-ico">📈</div><div><h4>Capital-Efficient Yield Stack</h4><p>Stake Bitcoin → xyBTC → DeFi collateral. Multiple yield layers maintained.</p></div></div></div><a href="#" class="inst-cta">Talk to Our Team →</a></div>
+<div class="rv d2"><div class="twc"><div class="tw-logo">Twinstake</div><div class="tw-sub">Institutional Validator Partner</div><div class="tw-2"><div><div class="tw-n">15K+</div><div class="tw-l">Active Validators</div></div><div><div class="tw-n">$1.3B+</div><div class="tw-l">Assets Under Mgmt</div></div></div><div class="tw-b">SOC 2 Type II Certified</div><div class="tw-b">Institutional-Grade Custody</div><div class="tw-b">Enterprise API Access</div><div class="tw-b">Multi-Chain Validator Infrastructure</div></div></div>
+</div></section>
+<section class="sec"><div class="sec-inner"><div class="rv"><div class="sh">// SECURITY</div><h2 class="sh2">Security Is Our Foundation.</h2></div><div class="sec-g"><div class="scard rv d1"><span class="sico">🛡️</span><h4>Independent Audits</h4><p>Every Cairo contract audited by top security researchers. Reports permanently on-chain.</p><a href="#" class="slnk">View Reports →</a></div><div class="scard rv d2"><span class="sico">🔒</span><h4>Non-Custodial</h4><p>No admin keys. No backdoors. Funds move only through transparent contracts anyone can verify.</p></div><div class="scard rv d3"><span class="sico">⛓️</span><h4>ZK-Rollup Guarantees</h4><p>Every state transition cryptographically proven via STARK proofs. Mathematical guarantees.</p></div></div></div></section>
+<section class="faq"><div class="faq-inner rv"><h2 class="faq-h">Questions Answered.</h2>
+<div class="fi"><button class="fiq" onclick="faqT(this)">What is Endur?<span class="fiico">+</span></button><div class="fia"><p>Endur is Starknet's leading liquid staking protocol. Stake STRK or Bitcoin, receive xSTRK or xyBTC — liquid tokens that earn staking rewards automatically while remaining usable across all DeFi protocols.</p></div></div>
+<div class="fi"><button class="fiq" onclick="faqT(this)">How does xSTRK auto-compound?<span class="fiico">+</span></button><div class="fia"><p>xSTRK auto-compounds by design: the xSTRK:STRK exchange rate increases every block as rewards accrue. Just hold xSTRK and your position grows silently — no claiming, no manual restaking required.</p></div></div>
+<div class="fi"><button class="fiq" onclick="faqT(this)">How is liquid staking different from direct staking?<span class="fiico">+</span></button><div class="fia"><p>Direct staking locks STRK for a 21-day unbonding period. With Endur, your stake is instantly liquid — tradeable, usable as DeFi collateral, and still earning full staking rewards simultaneously.</p></div></div>
+<div class="fi"><button class="fiq" onclick="faqT(this)">Is Endur safe?<span class="fiico">+</span></button><div class="fia"><p>Endur is fully non-custodial — assets secured by open-source Cairo contracts. All contracts are independently audited. Smart contract risk inherent to DeFi applies. Audit reports are public.</p></div></div>
+<div class="fi"><button class="fiq" onclick="faqT(this)">Can I unstake at any time?<span class="fiico">+</span></button><div class="fia"><p>Yes. xSTRK and xyBTC are freely tradeable on DEXes for instant liquidity. For direct withdrawal, Endur processes unstaking following Starknet's standard unbonding period.</p></div></div>
+</div></section>
+<section class="cta-s"><div style="padding:0 56px"><div class="cta-box rv"><div class="cta-gfx"><canvas id="ctacv" width="140" height="140"></canvas></div><h2 class="cta-h">Your assets are<br><span class="wg">waiting to work.</span></h2><p class="cta-p">Join 12,400+ stakers already compounding yield on Starknet.<br>Non-custodial. Audited. Live on mainnet today.</p><div class="cta-btns"><a href="https://app.endur.fi" class="cta-main">Start Staking →</a><a href="https://docs.endur.fi" class="cta-sec">Read Docs</a></div></div></div></section>
+<footer><div class="fi2"><div class="ft"><div class="fb"><div class="fl"><div class="flm">E</div>endur</div><p>Liquid staking infrastructure for Starknet. Stake STRK and Bitcoin. Earn. Compound. Stay liquid.</p><div class="fa">✓ Audited &amp; Verified</div></div><div class="fc"><h5>Product</h5><ul><li><a href="#">Stake STRK</a></li><li><a href="#">Stake Bitcoin</a></li><li><a href="#">Dashboard</a></li><li><a href="#">Portfolio</a></li></ul></div><div class="fc"><h5>Resources</h5><ul><li><a href="#">Documentation</a></li><li><a href="#">Blog</a></li><li><a href="#">Audit Reports</a></li><li><a href="#">Whitepaper</a></li></ul></div><div class="fc"><h5>Community</h5><ul><li><a href="#">Twitter / X</a></li><li><a href="#">Telegram</a></li><li><a href="#">Discord</a></li><li><a href="#">GitHub</a></li></ul></div></div><div class="fb2"><span>© 2025 Endur.fi — Built on Starknet</span><span>Non-Custodial · Audited · Open Source</span></div></div></footer>
+<script>
+const cd=document.getElementById('cd'),cr=document.getElementById('cr');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cd.style.left=mx+'px';cd.style.top=my+'px';});
+(function cl(){rx+=(mx-rx)*.11;ry+=(my-ry)*.11;cr.style.left=rx+'px';cr.style.top=ry+'px';requestAnimationFrame(cl);})();
+document.querySelectorAll('a,button,.pc,.bc,.scard,.ip,.tls,.mc,.tok').forEach(el=>{el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'));});
+const pbar=document.getElementById('prog'),navEl=document.getElementById('nav');
+window.addEventListener('scroll',()=>{const p=window.scrollY/(document.documentElement.scrollHeight-innerHeight);pbar.style.width=(p*100)+'%';navEl.classList.toggle('s',window.scrollY>60);},{passive:true});
+// Hero canvas
+(()=>{const cv=document.getElementById('hcv'),ctx=cv.getContext('2d');let W,H,t=0,hmx=600,hmy=300;const rs=()=>{W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight;};rs();window.addEventListener('resize',rs);document.getElementById('hero').addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();hmx=e.clientX-r.left;hmy=e.clientY-r.top;});const blobs=[{x:700,y:200,r:300,col:'rgba(91,61,245,0.08)',vx:.3,vy:.2},{x:200,y:380,r:260,col:'rgba(0,191,168,0.07)',vx:-.25,vy:.35},{x:850,y:460,r:200,col:'rgba(124,92,248,0.06)',vx:.2,vy:-.28},{x:380,y:540,r:160,col:'rgba(0,191,168,0.04)',vx:-.18,vy:-.22}];(function loop(){t+=.006;ctx.clearRect(0,0,W,H);blobs[0].x+=(hmx-blobs[0].x)*.011;blobs[0].y+=(hmy-blobs[0].y)*.011;blobs.forEach((b,i)=>{if(i>0){b.x+=b.vx*(1+Math.sin(t+i)*.8);b.y+=b.vy*(1+Math.cos(t+i*.6)*.8);if(b.x<0||b.x>W)b.vx*=-1;if(b.y<0||b.y>H)b.vy*=-1;b.x=Math.max(0,Math.min(W,b.x));b.y=Math.max(0,Math.min(H,b.y));}const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r*(1+Math.sin(t+i*.5)*.1));g.addColorStop(0,b.col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(b.x,b.y,b.r*(1+Math.sin(t+i*.4)*.07),b.r*(1+Math.cos(t+i*.3)*.07),t*.08+i,0,Math.PI*2);ctx.fill();});ctx.strokeStyle='rgba(91,61,245,0.03)';ctx.lineWidth=1;const gs=80;for(let x=0;x<W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}requestAnimationFrame(loop);})();})();
+// Token hover
+const tokin=document.getElementById('tokin');
+document.getElementById('tok').addEventListener('mousemove',e=>{const r=e.currentTarget.getBoundingClientRect();tokin.style.animation='none';tokin.style.transform=`rotateY(${((e.clientX-r.left)/r.width-.5)*35}deg) rotateX(${-((e.clientY-r.top)/r.height-.5)*22}deg)`;});
+document.getElementById('tok').addEventListener('mouseleave',()=>{tokin.style.animation='tspin 10s linear infinite';});
+// Story canvas — LIGHT THEME + fully animated
+(()=>{
+  const outer=document.getElementById('storyWrap');
+  const panels=[0,1,2,3].map(i=>document.getElementById('sp'+i));
+  const pips=document.querySelectorAll('.pip');
+  const cv=document.getElementById('scv'),ctx=cv.getContext('2d');
+  let W=0,H=0,ci=0,t=0,lerpF=1;
+
+  // Size canvas properly — must run after layout
+  function sizeCanvas(){
+    const parent=cv.parentElement;
+    W=cv.width=parent.offsetWidth||window.innerWidth/2;
+    H=cv.height=parent.offsetHeight||window.innerHeight;
+  }
+  sizeCanvas();
+  window.addEventListener('resize',sizeCanvas);
+  // Also re-size on first paint in case layout wasn't ready
+  setTimeout(sizeCanvas,100);
+
+  function parseRgb(hex){return{r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)};}
+  function lerpC(a,b,f){return{r:a.r+(b.r-a.r)*f,g:a.g+(b.g-a.g)*f,b:a.b+(b.b-a.b)*f};}
+
+  const cfgs=[
+    {bg:'#e4e0d8',orb:'rgba(180,55,75,0.22)',orb2:'rgba(120,100,180,0.14)',hex:'rgba(180,55,75,0.6)',dot:'rgba(180,55,75,0.85)',lbl:'STRK',sub:'locked · 21 days'},
+    {bg:'#eceaff',orb:'rgba(91,61,245,0.25)',orb2:'rgba(0,191,168,0.16)',hex:'rgba(91,61,245,0.65)',dot:'rgba(91,61,245,0.9)',lbl:'xSTRK',sub:'liquid · earning'},
+    {bg:'#dff5f2',orb:'rgba(0,180,160,0.26)',orb2:'rgba(91,61,245,0.12)',hex:'rgba(0,180,160,0.7)',dot:'rgba(0,180,160,0.9)',lbl:'xyBTC',sub:'BTC yield · live'},
+    {bg:'#fff3db',orb:'rgba(220,135,0,0.25)',orb2:'rgba(91,61,245,0.1)',hex:'rgba(220,135,0,0.65)',dot:'rgba(220,135,0,0.9)',lbl:'∞',sub:'always compounding'},
+  ];
+
+  let bgFrom=parseRgb(cfgs[0].bg),bgTo=parseRgb(cfgs[0].bg);
+  const pts=Array.from({length:55},()=>({
+    x:Math.random(),y:Math.random(),
+    vx:(Math.random()-.5)*.0008,vy:(Math.random()-.5)*.0008,
+    r:Math.random()*2.5+.8,o:Math.random()*.5+.2
+  }));
+
+  function drawFrame(){
+    if(!W||!H){requestAnimationFrame(drawFrame);return;}
+    t+=.013;
+    lerpF=Math.min(1,lerpF+.04);
+    const c=cfgs[ci];
+    const bg=lerpC(bgFrom,bgTo,lerpF);
+
+    ctx.clearRect(0,0,W,H);
+
+    // Background fill
+    ctx.fillStyle=`rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})`;
+    ctx.fillRect(0,0,W,H);
+
+    // Subtle grid
+    ctx.strokeStyle='rgba(0,0,0,0.045)';ctx.lineWidth=1;
+    for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+    const ox=W*.5,oy=H*.43,pr=Math.min(W,H)*.36;
+
+    // Primary glow orb
+    const g1=ctx.createRadialGradient(ox,oy,0,ox,oy,pr*(1+Math.sin(t*.4)*.1));
+    g1.addColorStop(0,c.orb);g1.addColorStop(1,'transparent');
+    ctx.fillStyle=g1;ctx.beginPath();ctx.arc(ox,oy,pr,0,Math.PI*2);ctx.fill();
+
+    // Secondary drifting orb
+    const sx2=ox+Math.cos(t*.65)*W*.12,sy2=oy+H*.12+Math.sin(t*.5)*H*.09;
+    const g2=ctx.createRadialGradient(sx2,sy2,0,sx2,sy2,pr*.52);
+    g2.addColorStop(0,c.orb2);g2.addColorStop(1,'transparent');
+    ctx.fillStyle=g2;ctx.beginPath();ctx.arc(sx2,sy2,pr*.52,0,Math.PI*2);ctx.fill();
+
+    // Spinning hexagon
+    const hexR=64+Math.sin(t*.9)*10;
+    ctx.save();ctx.translate(ox,oy);ctx.rotate(t*.2);
+    ctx.strokeStyle=c.hex;ctx.lineWidth=2.5;
+    ctx.beginPath();
+    for(let i=0;i<6;i++){const a=(i/6)*Math.PI*2;i===0?ctx.moveTo(Math.cos(a)*hexR,Math.sin(a)*hexR):ctx.lineTo(Math.cos(a)*hexR,Math.sin(a)*hexR);}
+    ctx.closePath();ctx.stroke();
+    // Spokes
+    for(let i=0;i<6;i++){const a=(i/6)*Math.PI*2;ctx.globalAlpha=.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*hexR,Math.sin(a)*hexR);ctx.stroke();ctx.globalAlpha=1;}
+    // Inner ring
+    ctx.beginPath();ctx.arc(0,0,hexR*.5,0,Math.PI*2);ctx.strokeStyle=c.dot;ctx.lineWidth=1.5;ctx.stroke();
+    // Pulsing center dot
+    const pd=7+Math.sin(t*2.4)*3;
+    ctx.beginPath();ctx.arc(0,0,pd,0,Math.PI*2);
+    ctx.fillStyle=c.dot;ctx.shadowColor=c.dot;ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
+    ctx.restore();
+
+    // 3 orbiting dots
+    for(let i=0;i<3;i++){
+      const sa=t*(.6+i*.25)+i*2.09;
+      const sr=hexR*1.7+i*24;
+      const dx=ox+Math.cos(sa)*sr,dy=oy+Math.sin(sa)*sr;
+      ctx.beginPath();ctx.arc(dx,dy,4.5-i,0,Math.PI*2);
+      ctx.fillStyle=c.dot;ctx.shadowColor=c.dot;ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+    }
+
+    // Floating particles
+    pts.forEach(p=>{
+      p.x+=p.vx*(1+Math.sin(t+p.y*8)*.5);
+      p.y+=p.vy*(1+Math.cos(t+p.x*7)*.5);
+      if(p.x<0)p.x=1;if(p.x>1)p.x=0;
+      if(p.y<0)p.y=1;if(p.y>1)p.y=0;
+      const alpha=(p.o*.5).toFixed(2);
+      ctx.beginPath();ctx.arc(p.x*W,p.y*H,p.r,0,Math.PI*2);
+      ctx.fillStyle=c.dot.replace(/[\d.]+\)$/,alpha+')');ctx.fill();
+    });
+
+    // Big ghost label
+    const fsize=Math.min(W*.14,82);
+    ctx.font=`800 ${fsize}px Syne,sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=c.hex.replace(/[\d.]+\)$/,'0.12)');
+    ctx.fillText(c.lbl,ox,oy);
+
+    // Sub-label
+    ctx.font='400 12px Space Mono,monospace';
+    ctx.fillStyle='rgba(0,0,0,0.32)';
+    ctx.fillText(c.sub,ox,H*.75);
+
+    requestAnimationFrame(drawFrame);
+  }
+  drawFrame();
+
+  // Scroll handler — 4 panels over 400vh (each panel = 100vh of scroll)
+  function onScroll(){
+    const rect=outer.getBoundingClientRect();
+    const scrolled=-rect.top; // px scrolled into the story section
+    const panelH=window.innerHeight; // each panel occupies 1 screen of scroll
+    const idx=Math.min(3,Math.max(0,Math.floor(scrolled/panelH)));
+
+    if(idx!==ci){
+      bgFrom=lerpC(bgFrom,bgTo,lerpF);
+      bgTo=parseRgb(cfgs[idx].bg);
+      lerpF=0;
+      ci=idx;
+      panels.forEach((p,i)=>{
+        p.classList.toggle('act',i===idx);
+      });
+      pips.forEach((p,i)=>p.classList.toggle('on',i===idx));
+    }
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  // Run once on load to set initial state
+  onScroll();
+})();
+// sparklines
+function spark(id,col,data){const c=document.getElementById(id);if(!c)return;c.width=c.offsetWidth;c.height=60;const ctx=c.getContext('2d');const max=Math.max(...data),min=Math.min(...data),rng=max-min||1;const W2=c.width,H2=c.height;const pts=data.map((v,i)=>({x:i/(data.length-1)*W2,y:H2-(v-min)/rng*(H2-4)-2}));const g=ctx.createLinearGradient(0,0,0,H2);g.addColorStop(0,col.replace('rgb(','rgba(').replace(')',',0.15)'));g.addColorStop(1,'transparent');ctx.beginPath();ctx.moveTo(pts[0].x,H2);pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(pts[pts.length-1].x,H2);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();}
+function gd(n,v=.1){let x=50,d=[];for(let i=0;i<n;i++){x=Math.max(10,Math.min(90,x+(Math.random()-.48)*v*100));d.push(x);}return d;}
+setTimeout(()=>{spark('mc1','rgb(0,191,168)',gd(24,.08));spark('mc2','rgb(91,61,245)',gd(24,.06));spark('mc3','rgb(13,14,24)',gd(24,.07));spark('mc4','rgb(232,146,10)',gd(24,.12));},120);
+// counters
+const cobs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.done){e.target.dataset.done='1';const tg=+e.target.dataset.target,pre=e.target.dataset.prefix||'',suf=e.target.dataset.suffix||'';const dur=1600,s=performance.now();(function tick(now){const p=Math.min((now-s)/dur,1),ease=1-Math.pow(1-p,3);e.target.textContent=pre+Math.round(ease*tg).toLocaleString()+suf;if(p<1)requestAnimationFrame(tick);})(s);}});},{threshold:.5});
+document.querySelectorAll('[data-target]').forEach(c=>cobs.observe(c));
+// product card canvases
+function pcLines(id,col){const cv=document.getElementById(id);if(!cv)return;const ctx=cv.getContext('2d');let W,H;const rs=()=>{W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight;};rs();const ls=Array.from({length:6},()=>({y:Math.random()*700,vy:(Math.random()-.5)*.22,op:Math.random()*.16+.04}));let t2=0;(function loop(){t2+=.008;ctx.clearRect(0,0,W,H);ls.forEach(l=>{l.y+=l.vy;if(l.y<0)l.y=H;if(l.y>H)l.y=0;const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'transparent');g.addColorStop(.5,col.replace('X',l.op));g.addColorStop(1,'transparent');ctx.strokeStyle=g;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,l.y);ctx.lineTo(W,l.y);ctx.stroke();});requestAnimationFrame(loop);})();}
+pcLines('pccv1','rgba(91,61,245,X)');pcLines('pccv2','rgba(232,146,10,X)');
+// 3D tilt
+function tilt(id){const c=document.getElementById(id);if(!c)return;c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();const px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(1100px) rotateX(${-py*12}deg) rotateY(${px*12}deg) scale(1.02) translateY(-8px)`;c.style.boxShadow='0 28px 64px rgba(0,0,0,0.11)';});c.addEventListener('mouseleave',()=>{c.style.transform='';c.style.boxShadow='';});}
+tilt('pcs');tilt('pcb');
+// simulator
+let sType='strk';
+const APY={strk:.084,btc:.042},MAXV={strk:100000,btc:50},TK={strk:'STRK',btc:'BTC'},LST={strk:'xSTRK',btc:'xyBTC'};
+function simSwitch(t){sType=t;const ss=document.getElementById('stS'),sb=document.getElementById('stB'),sl=document.getElementById('sRange'),am=document.getElementById('sAmt'),ay=document.getElementById('sApy'),btn=document.getElementById('sBtn'),yr=document.getElementById('sYr');if(t==='strk'){ss.className='stab on';sb.className='stab';sl.max=100000;sl.value=Math.min(+sl.value,100000);am.style.color='var(--v)';ay.style.color='var(--v)';yr.style.color='var(--v)';sl.style.accentColor='var(--v)';document.getElementById('sMax').textContent='100,000 STRK';btn.style.background='var(--v)';btn.style.boxShadow='0 4px 16px rgba(91,61,245,.28)';}else{sb.className='stab on btc';ss.className='stab';sl.max=50;sl.value=Math.min(+sl.value,50)||1;am.style.color='var(--g)';ay.style.color='var(--g)';yr.style.color='var(--g)';sl.style.accentColor='var(--g)';document.getElementById('sMax').textContent='50 BTC';btn.style.background='var(--g)';btn.style.boxShadow='0 4px 16px rgba(232,146,10,.28)';}btn.textContent='Stake '+TK[t]+' →';simUpdate();}
+function simUpdate(){const v=+document.getElementById('sRange').value,apy=APY[sType],yr2=v*apy,mo=yr2/12;document.getElementById('sAmt').textContent=v.toLocaleString();document.getElementById('sTok').textContent=TK[sType];document.getElementById('sApy').textContent=(apy*100).toFixed(1)+'%';document.getElementById('sMo').textContent=mo.toLocaleString(undefined,{maximumFractionDigits:sType==='btc'?4:0})+' '+TK[sType];document.getElementById('sYr').textContent=yr2.toLocaleString(undefined,{maximumFractionDigits:sType==='btc'?4:0})+' '+TK[sType];document.getElementById('sRx').textContent='≈ '+v.toLocaleString()+' '+LST[sType];document.getElementById('sRx').style.color=sType==='strk'?'var(--c)':'var(--g)';}
+simUpdate();
+// how it works
+const sSteps=[['Connect Wallet','Argent X or Braavos. One click. Non-custodial always.'],['Deposit STRK','Enter amount, review live APY, confirm transaction.'],['Receive xSTRK','Instantly minted. Auto-compounds every block. Use in DeFi.']];
+const bSteps=[['Connect Wallet','Bridge native Bitcoin to Starknet via the Endur app.'],['Deposit WBTC or BTC','Choose WBTC, tBTC, LBTC, or sBTC. Deposit via Endur.'],['Receive xyBTC','Backed by Twinstake validators. Earn BTC yield. Withdraw anytime.']];
+function buildTL(steps,cls){const fill=document.getElementById('tlf');fill.style.width='0%';[0,1,2].forEach(i=>{const n=document.getElementById('ts'+i);const[h,p]=steps[i];n.querySelector('h4').textContent=h;n.querySelector('p').textContent=p;n.className='tls'+(cls?' '+cls:'');});setTimeout(()=>{document.getElementById('ts0').classList.add('done');fill.style.width='33%';},80);setTimeout(()=>{document.getElementById('ts1').classList.add('done');fill.style.width='66%';},360);setTimeout(()=>{document.getElementById('ts2').classList.add('done');fill.style.width='100%';},640);}
+function howSwitch(t){const hs=document.getElementById('htS'),hb=document.getElementById('htB');if(t==='strk'){hs.className='htab on';hb.className='htab';buildTL(sSteps,'');}else{hb.className='htab on bt';hs.className='htab';buildTL(bSteps,'btcs');}}
+buildTL(sSteps,'');
+// bento glow
+document.querySelectorAll('.bc').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');});});
+// eco graph (light)
+(()=>{const cv=document.getElementById('ecv');if(!cv)return;const ctx=cv.getContext('2d'),DPR=window.devicePixelRatio||1;const W=Math.min(1128,window.innerWidth-112),H=400;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';ctx.scale(DPR,DPR);const ns=[{id:'e',lb:'endur',x:W/2,y:H/2,r:44,col:'#5b3df5',gw:'rgba(91,61,245,.22)',fx:true},{id:'xs',lb:'xSTRK',x:W/2-150,y:H/2-100,r:30,col:'#7c5cf8',gw:'rgba(124,92,248,.18)'},{id:'xb',lb:'xyBTC',x:W/2+150,y:H/2-100,r:30,col:'#e8920a',gw:'rgba(232,146,10,.18)'},{id:'v',lb:'Vesu',x:W/2-250,y:H/2+55,r:23,col:'#00bfa8',gw:'rgba(0,191,168,.18)'},{id:'k',lb:'Ekubo',x:W/2-108,y:H/2+145,r:23,col:'#00bfa8',gw:'rgba(0,191,168,.15)'},{id:'n',lb:'Nostra',x:W/2+108,y:H/2+145,r:23,col:'#00bfa8',gw:'rgba(0,191,168,.15)'},{id:'tr',lb:'Troves',x:W/2+250,y:H/2+55,r:23,col:'#00bfa8',gw:'rgba(0,191,168,.18)'},{id:'s',lb:'STRK',x:W/2-262,y:H/2-92,r:19,col:'#8899bb',gw:'rgba(100,120,170,.15)'},{id:'b',lb:'BTC',x:W/2+262,y:H/2-92,r:19,col:'#e8920a',gw:'rgba(232,146,10,.15)'}];const es=[{a:'s',b:'e'},{a:'b',b:'e'},{a:'e',b:'xs'},{a:'e',b:'xb'},{a:'xs',b:'v'},{a:'xs',b:'k'},{a:'xs',b:'n'},{a:'xb',b:'n'},{a:'xb',b:'tr'},{a:'xb',b:'v'}];let hov=null,t=0;cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();const ex=e.clientX-r.left,ey=e.clientY-r.top;hov=null;ns.forEach(n=>{if(Math.hypot(n.x-ex,n.y-ey)<n.r+8)hov=n.id;});});(function loop(){t+=.007;ctx.clearRect(0,0,W,H);ctx.fillStyle='#f9f8f5';ctx.fillRect(0,0,W,H);ns.forEach((n,i)=>{if(!n.fx){n.x+=Math.sin(t+i*1.7)*.15;n.y+=Math.cos(t+i*1.3)*.12;}});es.forEach((e2,ei)=>{const a=ns.find(n=>n.id===e2.a),b=ns.find(n=>n.id===e2.b);const ih=hov&&(e2.a===hov||e2.b===hov);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.setLineDash([5,9]);ctx.lineDashOffset=-t*16;ctx.strokeStyle=ih?'rgba(91,61,245,.4)':'rgba(0,0,0,0.09)';ctx.lineWidth=ih?1.5:1;ctx.stroke();ctx.setLineDash([]);const fp=(t*.32+ei*.11)%1,fx=a.x+(b.x-a.x)*fp,fy=a.y+(b.y-a.y)*fp;ctx.beginPath();ctx.arc(fx,fy,2.5,0,Math.PI*2);ctx.fillStyle='rgba(0,191,168,.9)';ctx.fill();});ns.forEach(n=>{const ih=hov===n.id,sc=ih?1.12:1;const g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*3*sc);g.addColorStop(0,n.gw);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(n.x,n.y,n.r*3*sc,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(n.x,n.y,n.r*sc,0,Math.PI*2);ctx.fillStyle=n.col;ctx.fill();ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=2;ctx.stroke();ctx.font=n.id==='e'?'bold 13px Syne,sans-serif':'12px DM Sans,sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.lb,n.x,n.y);});requestAnimationFrame(loop);})();})();
+// CTA ring
+(()=>{const cv=document.getElementById('ctacv');if(!cv)return;const ctx=cv.getContext('2d');let t=0;(function loop(){t+=.014;ctx.clearRect(0,0,140,140);const cx=70,cy=70,cols=['rgba(91,61,245,0.7)','rgba(0,191,168,0.6)','rgba(124,92,248,0.5)'];for(let i=0;i<3;i++){const r=24+i*18,a=t*(1-i*.2);ctx.beginPath();ctx.arc(cx,cy,r,a,a+Math.PI*1.5);ctx.strokeStyle=cols[i];ctx.lineWidth=2.5;ctx.lineCap='round';ctx.stroke();const ex=cx+Math.cos(a+Math.PI*1.5)*r,ey=cy+Math.sin(a+Math.PI*1.5)*r;ctx.beginPath();ctx.arc(ex,ey,3.5,0,Math.PI*2);ctx.fillStyle=cols[i];ctx.shadowColor=cols[i];ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;}requestAnimationFrame(loop);})();})();
+// FAQ
+function faqT(btn){const item=btn.parentElement;const open=item.classList.contains('open');document.querySelectorAll('.fi').forEach(i=>i.classList.remove('open'));if(!open)item.classList.add('open');}
+// reveals
+const rvObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');});},{threshold:.07,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach(el=>rvObs.observe(el));
+// ticker
+setInterval(()=>{const el=document.getElementById('tvlV');if(el){const b=42.8,v=(Math.random()-.5)*.5;el.textContent='$'+(b+v).toFixed(1)+'M';}},3200);
+</script>
+</body>
+</html>
